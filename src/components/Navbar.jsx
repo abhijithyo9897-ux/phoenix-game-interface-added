@@ -13,12 +13,14 @@ import {
   FileCheck2,
   Globe,
   Database,
-  Compass
+  Compass,
+  Crown
 } from 'lucide-react';
 import { soundFx } from './SoundController';
 
 export default function Navbar({ activeTab, setActiveTab, integrityScore, soundEnabled, setSoundEnabled, walletCredits }) {
   const navItems = [
+    { id: 'omni-board', label: 'The Omni Board', icon: Crown, highlight: true },
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'flagship', label: 'Phoenix: Arena', icon: ShieldAlert, highlight: true },
     { id: 'next-big-cosmo', label: 'Next Big Cosmo', icon: Compass, highlight: true },

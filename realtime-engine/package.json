@@ -1,0 +1,15 @@
+{
+  "name": "omni-board-realtime-engine",
+  "version": "1.0.0",
+  "description": "High-concurrency Node.js WebSocket gateway and 3-Player AI Automa engine for The Omni Board: Sovereign Convergence",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "automa": "node automaWorker.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

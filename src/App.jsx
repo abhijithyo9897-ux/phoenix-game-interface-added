@@ -15,10 +15,11 @@ import ManualsHub from './components/ManualsHub';
 import ObjectiveTracker from './components/ObjectiveTracker';
 import GeneratorView from './components/GeneratorView';
 import AuditLogs from './components/AuditLogs';
+import OmniBoardMasterView from './components/OmniBoardMasterView';
 import { OBJECTIVES } from './data/objectivesData';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('omni-board');
   const [selectedGameManualId, setSelectedGameManualId] = useState('phoenix-arena-core');
   const [soundEnabled, setSoundEnabled] = useState(true);
 
@@ -72,6 +73,13 @@ export default function App() {
       {/* Main App Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         
+        {activeTab === 'omni-board' && (
+          <OmniBoardMasterView
+            soundEnabled={soundEnabled}
+            onObjectiveComplete={handleObjectiveComplete}
+          />
+        )}
+
         {activeTab === 'dashboard' && (
           <Dashboard
             onLaunchGame={handleLaunchGame}
