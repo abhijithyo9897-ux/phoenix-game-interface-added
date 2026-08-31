@@ -17,7 +17,6 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
   const [showCouncilOverlay, setShowCouncilOverlay] = useState(true);
   const [showRiteTrackModal, setShowRiteTrackModal] = useState(false);
   const [showCardModal, setShowCardModal] = useState(false);
-  const [automaEnabled, setAutomaEnabled] = useState(false);
 
   // Live Match State
   const [currentCycle, setCurrentCycle] = useState(1);
@@ -31,13 +30,13 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
 
   // Hero Attributes State (HP: 96, ATK: 57, DEF: 33, DEP: 38 - matching reference image)
   const [heroStats, setHeroStats] = useState({
-    name: 'PHOENIX ARCHON',
+    name: 'KAELEN VANCE',
     hp: 96,
     maxHp: 100,
     atk: 57,
     def: 33,
     dep: 38,
-    level: 12
+    level: 48
   });
 
   // Ability Cooldown / Active State
@@ -48,12 +47,10 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
   const [selectedCardId, setSelectedCardId] = useState('phanta');
 
   // Hex Board Ownership State (5x5 Alpha + 5x5 Beta)
-  // Grid coordinates: 'alpha-a1'...'alpha-e5', 'beta-a1'...'beta-e5', and throne 'c3'
   const [hexGridState, setHexGridState] = useState(() => {
     const initialState = {};
     const cols = ['a', 'b', 'c', 'd', 'e'];
     
-    // Seed some initial claimed tiles for visual richness
     ['alpha', 'beta'].forEach(board => {
       cols.forEach(col => {
         for (let row = 1; row <= 5; row++) {
@@ -69,9 +66,9 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
             nodeType = 'catalyst';
           }
 
-          if (board === 'alpha' && (key === 'alpha-a1' || key === 'alpha-b2' || key === 'alpha-c2')) {
+          if (board === 'alpha' && (key === 'alpha-a1' || key === 'alpha-b2' || key === 'alpha-c2' || key === 'alpha-a3')) {
             owner = 'teamA';
-          } else if (board === 'beta' && (key === 'beta-e5' || key === 'beta-d4' || key === 'beta-c4')) {
+          } else if (board === 'beta' && (key === 'beta-e5' || key === 'beta-d4' || key === 'beta-c4' || key === 'beta-e3')) {
             owner = 'teamB';
           }
 
@@ -85,8 +82,8 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
   // c3 Ascension Throne State ('unclaimed', 'teamA', 'teamB')
   const [throneOwner, setThroneOwner] = useState('unclaimed');
 
-  // Floating Log / Toast Message
-  const [toastMessage, setToastMessage] = useState('SOVEREIGN MATRIX INITIALIZED • CYCLE 1 ACTIVE');
+  // Toast Notifier
+  const [toastMessage, setToastMessage] = useState('SOVEREIGN MATRIX INITIALIZED • AAA GRAPHICS ONLINE');
 
   // Council Voting Poll State (Matching Reference Screenshot: Option A 47%, Option B 27%, Option C 0%)
   const [votingPolls, setVotingPolls] = useState({
@@ -94,10 +91,10 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
     optionB: 27,
     optionC: 0,
     totalVotes: 142,
-    playerVoted: null // 'Aye', 'Nay', 'Abstain'
+    playerVoted: null
   });
 
-  // Sound trigger helper
+  // Sound helper
   const triggerSound = (type) => {
     if (!soundEnabled) return;
     if (type === 'click') soundFx.playClick();
@@ -107,7 +104,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
     if (type === 'victory') soundFx.playVictoryChime();
   };
 
-  // Toast notifier helper
+  // Toast helper
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => {
@@ -115,16 +112,14 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
     }, 4000);
   };
 
-  // Handle Rite Track Spin (1-6 Cast Ring)
+  // Handle Rite Track Spin
   const handleCastRingSpin = () => {
     triggerSound('spin');
     const roll = Math.floor(Math.random() * 6) + 1;
     let nextWaypoint = riteWaypoint + roll;
-    let gainedKarma = 0;
 
     if (nextWaypoint >= 40) {
       nextWaypoint = nextWaypoint % 40;
-      gainedKarma = 10;
       setKarmaPoints(prev => prev + 10);
       triggerSound('victory');
       if (onObjectiveComplete) onObjectiveComplete('obj-rite-circuit');
@@ -135,20 +130,17 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
 
     setRiteWaypoint(nextWaypoint);
 
-    // Random celestial event trigger on odd rolls
     if (roll % 2 !== 0) {
       const nextIndex = (activeCelestialIndex + 1) % CELESTIAL_EVENTS.length;
       setActiveCelestialIndex(nextIndex);
     }
   };
 
-  // Handle Hex Tile Click Mechanics
+  // Handle Hex Tile Click
   const handleHexClick = (boardKey, col, row) => {
     const tileKey = `${boardKey}-${col}${row}`;
-    const tile = hexGridState[tileKey];
     triggerSound('click');
 
-    // Is it c3 Ascension Throne?
     if (col === 'c' && row === 3) {
       if (throneOwner === 'teamA') {
         setThroneOwner('teamB');
@@ -162,7 +154,6 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
       return;
     }
 
-    // Toggle ownership or attach active 7-force card
     setHexGridState(prev => {
       const currentOwner = prev[tileKey]?.owner || 'neutral';
       let nextOwner = 'teamA';
@@ -183,7 +174,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
     showToast(`HEX ${boardKey.toUpperCase()} ${col.toUpperCase()}${row} ATTACHED WITH ${card?.name.toUpperCase() || 'FORCE'}!`);
   };
 
-  // Handle Council Voting Buttons (Aye / Nay / Abstain)
+  // Handle Council Voting
   const handleVote = (voteType) => {
     triggerSound('click');
     setVotingPolls(prev => {
@@ -220,7 +211,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
     triggerSound('success');
   };
 
-  // Handle Ability Button Click
+  // Handle Ability Click
   const handleAbilityClick = (abLabel) => {
     triggerSound('click');
     setActiveAbility(abLabel);
@@ -247,7 +238,6 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
     }, 3000);
   };
 
-  // Handle Card Play from Tray
   const handlePlayCard = (card) => {
     setSelectedCardId(card.id);
     triggerSound('click');
@@ -260,14 +250,14 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
   return (
     <div className="space-y-6 pb-12 font-sans selection:bg-amber-500 selection:text-slate-950 bg-slate-950 p-4 sm:p-6 rounded-3xl border border-slate-800/80 shadow-2xl text-slate-100 min-h-[920px]">
       
-      {/* Dynamic Toast / Status Banner */}
+      {/* Toast Banner */}
       {toastMessage && (
         <div className="bg-gradient-to-r from-amber-500/20 via-cyan-500/20 to-purple-500/20 border border-amber-400/40 rounded-2xl px-4 py-2 flex items-center justify-between text-xs font-mono text-amber-300 shadow-lg animate-pulse">
           <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-amber-400 animate-spin" />
             <span className="font-bold tracking-wider">{toastMessage}</span>
           </div>
-          <span className="text-[10px] text-slate-400">STATUS: ONLINE</span>
+          <span className="text-[10px] text-slate-400">AAA GRAPHIC ENGINE: ONLINE</span>
         </div>
       )}
 
@@ -276,12 +266,12 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
       {/* ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         
-        {/* 1. HERO ATTRIBUTES STATUS (Top Left Panel - Pixel Matching Screenshot) */}
-        <div className="lg:col-span-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between backdrop-blur-md shadow-xl relative overflow-hidden">
+        {/* 1. HERO ATTRIBUTES STATUS (Top Left Panel - Photorealistic Match) */}
+        <div className="lg:col-span-3 bg-slate-900/95 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between backdrop-blur-md shadow-xl relative overflow-hidden">
           
           {/* Header */}
           <div className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-widest border-b border-slate-800/80 pb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-slate-300">
+            <span className="flex items-center gap-1.5 text-slate-200 font-extrabold">
               <Shield className="w-3.5 h-3.5 text-cyan-400" />
               HERO ATTRIBUTES STATUS
             </span>
@@ -293,64 +283,60 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
           {/* Hero Portrait & Attributes Progress Bars */}
           <div className="flex items-center gap-3 my-3">
             
-            {/* Sci-Fi Hero Portrait Frame (SVG Rendered) */}
-            <div className="relative w-16 h-16 rounded-xl bg-gradient-to-tr from-amber-500 via-cyan-500 to-indigo-600 p-0.5 shadow-xl flex-shrink-0 group">
-              <div className="w-full h-full bg-slate-950 rounded-[10px] overflow-hidden flex items-center justify-center relative">
-                {/* Sci-Fi Hero Visor SVG */}
-                <svg className="w-12 h-12 text-cyan-400 group-hover:scale-110 transition-transform duration-300" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M32 8L50 18V46L32 56L14 46V18L32 8Z" fill="#0f172a" stroke="#06b6d4" strokeWidth="2"/>
-                  <path d="M22 24C22 24 32 20 42 24V32C42 36 32 40 32 40C32 40 22 36 22 32V24Z" fill="#0284c7" fillOpacity="0.6"/>
-                  <circle cx="32" cy="28" r="4" fill="#fbbf24" className="animate-ping"/>
-                  <path d="M18 42L32 50L46 42" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
-              </div>
+            {/* Photorealistic Sci-Fi Hero Portrait Frame */}
+            <div className="relative w-16 h-16 rounded-xl bg-gradient-to-tr from-amber-500 via-cyan-500 to-indigo-600 p-0.5 shadow-xl flex-shrink-0 group overflow-hidden">
+              <img 
+                src="/assets/hero_portrait.jpg" 
+                alt="Sci-Fi Archon Hero" 
+                className="w-full h-full object-cover rounded-[10px] group-hover:scale-110 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 rounded-[10px] ring-1 ring-cyan-400/40 pointer-events-none" />
             </div>
 
-            {/* Stats Progress Bars (HP, ATK, DEF, DEP - Matching Screenshot Values) */}
+            {/* Stats Progress Bars (HP: 96, ATK: 57, DEF: 33, DEP: 38 - Matching Reference) */}
             <div className="flex-1 space-y-1.5 text-xs font-mono">
               
               {/* HP Bar */}
               <div>
                 <div className="flex justify-between text-[10px] leading-none mb-0.5">
-                  <span className="text-slate-400">HP</span>
-                  <span className="text-cyan-300 font-bold">{heroStats.hp}</span>
+                  <span className="text-slate-400 font-bold">HP</span>
+                  <span className="text-cyan-300 font-extrabold">{heroStats.hp}</span>
                 </div>
                 <div className="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 shadow-inner">
-                  <div className="h-full bg-gradient-to-r from-cyan-500 to-blue-400 transition-all duration-300" style={{ width: `${heroStats.hp}%` }} />
+                  <div className="h-full bg-gradient-to-r from-cyan-500 to-blue-400 transition-all duration-300 shadow-md shadow-cyan-500/50" style={{ width: `${heroStats.hp}%` }} />
                 </div>
               </div>
 
               {/* ATK Bar */}
               <div>
                 <div className="flex justify-between text-[10px] leading-none mb-0.5">
-                  <span className="text-slate-400">ATK</span>
-                  <span className="text-amber-400 font-bold">{heroStats.atk}</span>
+                  <span className="text-slate-400 font-bold">ATK</span>
+                  <span className="text-amber-400 font-extrabold">{heroStats.atk}</span>
                 </div>
                 <div className="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 shadow-inner">
-                  <div className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-300" style={{ width: `${(heroStats.atk / 100) * 100}%` }} />
+                  <div className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-300 shadow-md shadow-amber-500/50" style={{ width: `${(heroStats.atk / 100) * 100}%` }} />
                 </div>
               </div>
 
               {/* DEF Bar */}
               <div>
                 <div className="flex justify-between text-[10px] leading-none mb-0.5">
-                  <span className="text-slate-400">DEF</span>
-                  <span className="text-emerald-400 font-bold">{heroStats.def}</span>
+                  <span className="text-slate-400 font-bold">DEF</span>
+                  <span className="text-rose-400 font-extrabold">{heroStats.def}</span>
                 </div>
                 <div className="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 shadow-inner">
-                  <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style={{ width: `${(heroStats.def / 100) * 100}%` }} />
+                  <div className="h-full bg-gradient-to-r from-rose-500 to-red-400 transition-all duration-300 shadow-md shadow-rose-500/50" style={{ width: `${(heroStats.def / 100) * 100}%` }} />
                 </div>
               </div>
 
               {/* DEP Bar */}
               <div>
                 <div className="flex justify-between text-[10px] leading-none mb-0.5">
-                  <span className="text-slate-400">DEP</span>
-                  <span className="text-purple-400 font-bold">{heroStats.dep}</span>
+                  <span className="text-slate-400 font-bold">DEP</span>
+                  <span className="text-teal-400 font-extrabold">{heroStats.dep}</span>
                 </div>
                 <div className="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 shadow-inner">
-                  <div className="h-full bg-gradient-to-r from-purple-500 to-indigo-400 transition-all duration-300" style={{ width: `${(heroStats.dep / 100) * 100}%` }} />
+                  <div className="h-full bg-gradient-to-r from-teal-500 to-emerald-400 transition-all duration-300 shadow-md shadow-teal-500/50" style={{ width: `${(heroStats.dep / 100) * 100}%` }} />
                 </div>
               </div>
 
@@ -361,9 +347,9 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
           {/* Quick Abilities Row & NO WOGANS Tag Badge */}
           <div className="border-t border-slate-800/80 pt-2 space-y-2">
             <div className="flex items-center justify-between text-[9px] font-mono text-slate-400 uppercase">
-              <span>ABILITIES</span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-500/40 text-amber-400 font-bold tracking-wider">
-                ⚡ NO WOGANS
+              <span className="font-bold">ABILITIES</span>
+              <span className="px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/50 text-amber-400 font-extrabold tracking-wider flex items-center gap-1 shadow">
+                <Flame className="w-3 h-3 text-amber-400 fill-amber-400" /> NO WOGANS
               </span>
             </div>
 
@@ -381,7 +367,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                   onClick={() => handleAbilityClick(ab.label)}
                   className={`flex-1 h-8 rounded-lg bg-slate-950 border flex items-center justify-center transition-all duration-200 group relative ${
                     activeAbility === ab.label
-                      ? 'border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/50'
+                      ? 'border-amber-400 bg-amber-950/50 ring-2 ring-amber-400/50 shadow-lg'
                       : 'border-slate-800 hover:border-cyan-400/50 hover:bg-slate-900'
                   }`}
                   title={ab.title}
@@ -400,8 +386,8 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
 
         </div>
 
-        {/* 2. CONCORD TRACK (Top Center Panel - Pixel Matching Screenshot) */}
-        <div className="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between backdrop-blur-md shadow-xl space-y-3 relative overflow-hidden">
+        {/* 2. CONCORD TRACK (Top Center Panel - Photorealistic Match) */}
+        <div className="lg:col-span-6 bg-slate-900/95 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between backdrop-blur-md shadow-xl space-y-3 relative overflow-hidden">
           
           {/* Header */}
           <div className="text-center">
@@ -410,7 +396,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
             </span>
           </div>
 
-          {/* Dual Team Concord Slider & Percentage Readouts */}
+          {/* Dual Team Concord Slider Pod */}
           <div className="bg-slate-950 border border-slate-800/90 rounded-2xl p-4 space-y-3 shadow-inner">
             
             {/* Team Score Headers */}
@@ -418,11 +404,11 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
               <div className="flex items-center gap-2 text-cyan-400">
                 <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shadow-md shadow-cyan-400/50" />
                 <span>TEAM A</span>
-                <span className="text-lg text-cyan-300 font-extrabold">{concordTeamA}%</span>
+                <span className="text-xl text-cyan-300 font-black">{concordTeamA}%</span>
               </div>
 
               <div className="flex items-center gap-2 text-red-400">
-                <span className="text-lg text-red-300 font-extrabold">{concordTeamB}%</span>
+                <span className="text-xl text-red-300 font-black">{concordTeamB}%</span>
                 <span>TEAM B</span>
                 <span className="w-2.5 h-2.5 rounded-full bg-red-400 animate-pulse shadow-md shadow-red-400/50" />
               </div>
@@ -443,9 +429,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                     <stop offset="100%" stopColor="#ef4444" stopOpacity="0.8" />
                   </linearGradient>
                 </defs>
-                {/* Team A Wave Line */}
                 <path d="M 10 28 Q 100 12, 200 28 T 390 28" fill="none" stroke="url(#teamAGrad)" strokeWidth="3" />
-                {/* Team B Wave Line */}
                 <path d="M 10 28 Q 100 44, 200 28 T 390 28" fill="none" stroke="url(#teamBGrad)" strokeWidth="3" />
               </svg>
 
@@ -462,13 +446,13 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
 
                 {/* Node Percentage Callouts (20%, 40%, 70%) */}
                 <div className="flex items-center gap-6 font-mono text-[9px] font-bold z-20">
-                  <span className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-amber-500/50 text-amber-400 shadow">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-amber-500/60 text-amber-400 shadow-md">
                     20%
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-red-500/50 text-red-400 shadow">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-red-500/60 text-red-400 shadow-md">
                     40%
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-cyan-500/50 text-cyan-300 shadow">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-cyan-500/60 text-cyan-300 shadow-md">
                     70%
                   </span>
                 </div>
@@ -499,7 +483,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                 onClick={() => { setActiveBoardSide('SIDE_A'); triggerSound('click'); }}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
                   activeBoardSide === 'SIDE_A'
-                    ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+                    ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30'
                     : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
                 }`}
               >
@@ -511,7 +495,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                 onClick={() => { setActiveBoardSide('SIDE_B'); triggerSound('click'); }}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
                   activeBoardSide === 'SIDE_B'
-                    ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
+                    ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
                     : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
                 }`}
               >
@@ -527,7 +511,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                 showToast(`END OF CYCLE ${currentCycle}! ADVANCED TO CYCLE ${currentCycle + 1} (+5 KARMA)`);
                 triggerSound('success');
               }}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold flex items-center gap-1.5 border border-slate-700"
+              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold flex items-center gap-1.5 border border-slate-700 shadow"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               End Cycle {currentCycle}
@@ -536,12 +520,12 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
 
         </div>
 
-        {/* 3. 3D RITE TRACK EMBLEM (Top Right Panel - Pixel Matching Screenshot) */}
-        <div className="lg:col-span-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-between backdrop-blur-md shadow-xl relative overflow-hidden">
+        {/* 3. 3D RITE TRACK EMBLEM (Top Right Panel - Photorealistic Match) */}
+        <div className="lg:col-span-3 bg-slate-900/95 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-between backdrop-blur-md shadow-xl relative overflow-hidden">
           
           {/* Header */}
           <div className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-widest border-b border-slate-800/80 pb-1.5 w-full text-center flex items-center justify-between">
-            <span>3D RITE TRACK</span>
+            <span className="text-slate-200 font-extrabold">3D RITE TRACK</span>
             <span className="text-amber-400 font-bold">{riteWaypoint}/40</span>
           </div>
 
@@ -550,10 +534,10 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
             
             {/* Outer Rotating Arcane Mandala SVG Ring */}
             <svg className="absolute inset-0 w-full h-full animate-spin-slow pointer-events-none" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#f59e0b" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
+              <circle cx="60" cy="60" r="54" fill="none" stroke="#f59e0b" strokeWidth="1" strokeDasharray="4 4" opacity="0.7" />
               <circle cx="60" cy="60" r="44" fill="none" stroke="#8b5cf6" strokeWidth="1.5" opacity="0.8" />
-              <polygon points="60,10 100,90 20,90" fill="none" stroke="#06b6d4" strokeWidth="1" opacity="0.5" />
-              <polygon points="60,110 100,30 20,30" fill="none" stroke="#ec4899" strokeWidth="1" opacity="0.5" />
+              <polygon points="60,10 100,90 20,90" fill="none" stroke="#06b6d4" strokeWidth="1" opacity="0.6" />
+              <polygon points="60,110 100,30 20,30" fill="none" stroke="#ec4899" strokeWidth="1" opacity="0.6" />
             </svg>
 
             {/* 7 Color-Coded Elemental Nodes Around Perimeter */}
@@ -566,7 +550,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
               return (
                 <div
                   key={elem.id}
-                  className="absolute w-5 h-5 rounded-full border border-slate-900 shadow-lg flex items-center justify-center text-[8px] cursor-pointer hover:scale-125 transition-transform"
+                  className="absolute w-5 h-5 rounded-full border border-slate-900 shadow-xl flex items-center justify-center text-[8px] cursor-pointer hover:scale-125 transition-transform"
                   style={{
                     left: `${x - 10}px`,
                     top: `${y - 10}px`,
@@ -611,9 +595,9 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
       </div>
 
       {/* ========================================================================= */}
-      {/* CENTER ARENA: HEXAGONAL VECTOR BOARDS WITH c3 GOLD ASCENSION THRONE & COUNCIL OVERLAY */}
+      {/* CENTER ARENA: MASTER METALLIC TRAY WITH DUAL HEX BOARDS & 3D THRONE */}
       {/* ========================================================================= */}
-      <div className="relative bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden min-h-[500px] flex flex-col justify-between">
+      <div className="relative bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-amber-500/40 rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden min-h-[520px] flex flex-col justify-between">
         
         {/* Background Grid Pattern Accent */}
         <div className="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:24px_24px] opacity-25 pointer-events-none" />
@@ -625,8 +609,8 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
               <Crown className="w-4 h-4 text-amber-400" />
               THE OMNI BOARD — SOVEREIGN REALITY MATRIX
             </span>
-            <span className="text-[11px] text-slate-400 block mt-0.5">
-              Dual 5x5 Hexagonal Tableau • Vitruvian Polyomino non-adjacency rules & 7-Force card binding
+            <span className="text-[11px] text-slate-400 block mt-0.5 font-mono">
+              Dual 5x5 Hexagonal Tableau • Sized for Vitruvian Polyominoes & Non-Adjacency Laws
             </span>
           </div>
 
@@ -648,7 +632,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
           </div>
         </div>
 
-        {/* ARENA CONTENT: DUAL 5x5 HEXAGONAL BOARDS & GOLD THRONE */}
+        {/* ARENA CONTENT: DUAL 5x5 HEXAGONAL BOARDS & PHOTOREALISTIC 3D GOLD THRONE */}
         <div className="relative z-10 my-6 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10">
           
           {/* BOARD ALPHA (LEFT 5x5 HEXAGONAL GRID) */}
@@ -671,9 +655,9 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                 if (isCenter) {
                   tileStyle = 'bg-gradient-to-tr from-amber-600/40 to-yellow-400/30 border-amber-400 text-amber-300 font-bold shadow-lg shadow-amber-500/30 ring-2 ring-amber-400/50';
                 } else if (tileState.owner === 'teamA') {
-                  tileStyle = 'bg-cyan-950/80 border-cyan-400 text-cyan-200 shadow-md shadow-cyan-500/20';
+                  tileStyle = 'bg-cyan-950/90 border-cyan-400 text-cyan-200 shadow-md shadow-cyan-500/30';
                 } else if (tileState.owner === 'teamB') {
-                  tileStyle = 'bg-red-950/80 border-red-400 text-red-200 shadow-md shadow-red-500/20';
+                  tileStyle = 'bg-red-950/90 border-red-400 text-red-200 shadow-md shadow-red-500/30';
                 }
 
                 return (
@@ -687,9 +671,9 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                     {isCenter ? (
                       <Crown className="w-3.5 h-3.5 text-amber-400 mt-0.5 animate-bounce" />
                     ) : tileState.owner === 'teamA' ? (
-                      <span className="text-[9px] text-cyan-400 mt-0.5">✦ A</span>
+                      <span className="text-[9px] text-cyan-400 font-bold mt-0.5">✦ A</span>
                     ) : tileState.owner === 'teamB' ? (
-                      <span className="text-[9px] text-red-400 mt-0.5">✦ B</span>
+                      <span className="text-[9px] text-red-400 font-bold mt-0.5">✦ B</span>
                     ) : (
                       <span className="text-[8px] text-slate-600 mt-0.5">•</span>
                     )}
@@ -699,34 +683,23 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
             </div>
           </div>
 
-          {/* CENTER 3D GOLD ASCENSION THRONE EMBLEM (Pixel Matching Reference Image) */}
-          <div className="flex flex-col items-center justify-center p-4 bg-gradient-to-b from-amber-500/20 via-amber-500/10 to-transparent border border-amber-500/40 rounded-2xl shadow-2xl shadow-amber-500/20 max-w-[200px] w-full flex-shrink-0 group">
+          {/* CENTER 3D GOLD ASCENSION THRONE EMBLEM (Photorealistic Match) */}
+          <div className="flex flex-col items-center justify-center p-4 bg-gradient-to-b from-amber-500/20 via-amber-500/10 to-transparent border border-amber-500/50 rounded-2xl shadow-2xl shadow-amber-500/20 max-w-[210px] w-full flex-shrink-0 group">
             
-            {/* 3D Rendered Golden Throne SVG */}
+            {/* 3D Photorealistic Golden Throne Image */}
             <div 
               onClick={() => handleHexClick('center', 'c', 3)}
-              className="w-24 h-28 bg-gradient-to-tr from-amber-600 via-yellow-400 to-amber-200 rounded-2xl flex flex-col items-center justify-center shadow-2xl shadow-amber-500/50 border-2 border-amber-200 cursor-pointer hover:scale-105 transition-transform duration-300 relative overflow-hidden"
+              className="w-28 h-32 rounded-2xl p-0.5 bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 shadow-2xl shadow-amber-500/50 border-2 border-amber-300 cursor-pointer hover:scale-105 transition-transform duration-300 relative overflow-hidden flex flex-col items-center justify-center"
               title="c3 Ascension Throne - Click to Claim Center Sovereignty!"
             >
-              {/* Throne Wings & Chair SVG Graphics */}
-              <svg className="w-14 h-14 text-slate-950 drop-shadow-md" viewBox="0 0 64 64" fill="none">
-                {/* Backrest */}
-                <path d="M 20 12 L 44 12 L 48 36 L 16 36 Z" fill="#78350f" stroke="#fef08a" strokeWidth="2"/>
-                {/* Crown Crest */}
-                <path d="M 24 16 L 32 8 L 40 16 L 36 24 L 28 24 Z" fill="#fbbf24"/>
-                {/* Throne Arms */}
-                <rect x="12" y="32" width="8" height="20" rx="3" fill="#b45309" stroke="#fde047" strokeWidth="1.5"/>
-                <rect x="44" y="32" width="8" height="20" rx="3" fill="#b45309" stroke="#fde047" strokeWidth="1.5"/>
-                {/* Seat Cushion */}
-                <rect x="16" y="36" width="32" height="12" rx="2" fill="#ef4444" stroke="#fef08a" strokeWidth="1"/>
-                {/* Pedestal Base */}
-                <path d="M 8 52 L 56 52 L 60 60 L 4 60 Z" fill="#451a03" stroke="#fbbf24" strokeWidth="2"/>
-              </svg>
-              
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent pointer-events-none" />
-              <span className="text-[9px] font-extrabold font-mono text-slate-950 uppercase tracking-tighter mt-1 z-10 bg-amber-300 px-1 rounded">
+              <img 
+                src="/assets/throne_3d.jpg" 
+                alt="c3 Ascension Throne" 
+                className="w-full h-full object-cover rounded-[14px]"
+              />
+              <div className="absolute bottom-1 bg-slate-950/90 px-2 py-0.5 rounded border border-amber-400/80 text-[8px] font-extrabold font-mono text-amber-300 uppercase tracking-tight shadow">
                 c3 THRONE
-              </span>
+              </div>
             </div>
 
             {/* Throne Label */}
@@ -760,9 +733,9 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                 if (isCenter) {
                   tileStyle = 'bg-gradient-to-tr from-amber-600/40 to-yellow-400/30 border-amber-400 text-amber-300 font-bold shadow-lg shadow-amber-500/30 ring-2 ring-amber-400/50';
                 } else if (tileState.owner === 'teamA') {
-                  tileStyle = 'bg-cyan-950/80 border-cyan-400 text-cyan-200 shadow-md shadow-cyan-500/20';
+                  tileStyle = 'bg-cyan-950/90 border-cyan-400 text-cyan-200 shadow-md shadow-cyan-500/30';
                 } else if (tileState.owner === 'teamB') {
-                  tileStyle = 'bg-red-950/80 border-red-400 text-red-200 shadow-md shadow-red-500/20';
+                  tileStyle = 'bg-red-950/90 border-red-400 text-red-200 shadow-md shadow-red-500/30';
                 }
 
                 return (
@@ -776,9 +749,9 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                     {isCenter ? (
                       <Crown className="w-3.5 h-3.5 text-amber-400 mt-0.5 animate-bounce" />
                     ) : tileState.owner === 'teamA' ? (
-                      <span className="text-[9px] text-cyan-400 mt-0.5">✦ A</span>
+                      <span className="text-[9px] text-cyan-400 font-bold mt-0.5">✦ A</span>
                     ) : tileState.owner === 'teamB' ? (
-                      <span className="text-[9px] text-red-400 mt-0.5">✦ B</span>
+                      <span className="text-[9px] text-red-400 font-bold mt-0.5">✦ B</span>
                     ) : (
                       <span className="text-[8px] text-slate-600 mt-0.5">•</span>
                     )}
@@ -792,7 +765,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
 
         {/* FLOATING COUNCIL VOTING OVERLAY WINDOW (Exact Match to Reference Screenshot) */}
         {showCouncilOverlay && (
-          <div className="absolute right-4 sm:right-8 top-16 z-30 w-72 sm:w-80 bg-slate-950/95 border border-cyan-500/50 rounded-2xl p-4 shadow-2xl backdrop-blur-2xl space-y-3 animate-fade-in">
+          <div className="absolute right-4 sm:right-8 top-16 z-30 w-72 sm:w-80 bg-slate-950/95 border border-cyan-500/60 rounded-2xl p-4 shadow-2xl backdrop-blur-2xl space-y-3 animate-fade-in">
             
             {/* Header with Close Button */}
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
@@ -915,7 +888,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
       {/* ========================================================================= */}
       {/* BOTTOM TRAY: 7-FORCE CARD TRAY (GLOWING HOLOGRAPHIC SMART CARDS) */}
       {/* ========================================================================= */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div className="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
         
         <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
           <span className="font-mono text-xs font-bold text-slate-300 uppercase tracking-widest flex items-center gap-2">
@@ -937,14 +910,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
               bg: 'from-pink-950/90', 
               border: 'border-pink-500', 
               text: 'text-pink-400',
-              svg: (
-                <svg className="w-10 h-10 text-pink-400" viewBox="0 0 48 48" fill="none">
-                  <path d="M 24 8 C 16 8 10 16 10 26 C 10 36 16 40 24 40 C 32 40 38 36 38 26 C 38 16 32 8 24 8 Z" stroke="#ec4899" strokeWidth="2" fill="#831843" fillOpacity="0.4"/>
-                  <circle cx="18" cy="22" r="3" fill="#f472b6"/>
-                  <circle cx="30" cy="22" r="3" fill="#f472b6"/>
-                  <path d="M 18 32 Q 24 36 30 32" stroke="#f472b6" strokeWidth="2"/>
-                </svg>
-              ) 
+              image: '/assets/card_phanta.jpg'
             },
             { 
               id: 'aether', 
@@ -953,13 +919,7 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
               bg: 'from-cyan-950/90', 
               border: 'border-cyan-500', 
               text: 'text-cyan-400',
-              svg: (
-                <svg className="w-10 h-10 text-cyan-400" viewBox="0 0 48 48" fill="none">
-                  <ellipse cx="24" cy="24" rx="18" ry="8" stroke="#06b6d4" strokeWidth="2" transform="rotate(30 24 24)" fill="none"/>
-                  <ellipse cx="24" cy="24" rx="18" ry="8" stroke="#38bdf8" strokeWidth="2" transform="rotate(-30 24 24)" fill="none"/>
-                  <circle cx="24" cy="24" r="5" fill="#67e8f9" className="animate-pulse"/>
-                </svg>
-              ) 
+              image: '/assets/card_aether.jpg'
             },
             { 
               id: 'dynamo', 
@@ -1052,8 +1012,12 @@ export default function OmniBoardMasterView({ soundEnabled = true, onObjectiveCo
                 <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent pointer-events-none group-hover:translate-x-full transition-transform duration-700" />
 
                 <div className="flex items-center justify-between z-10">
-                  <div className="w-10 h-10 flex items-center justify-center">
-                    {card.svg}
+                  <div className="w-10 h-10 flex items-center justify-center overflow-hidden rounded-lg">
+                    {card.image ? (
+                      <img src={card.image} alt={card.name} className="w-full h-full object-cover rounded-lg" />
+                    ) : (
+                      card.svg
+                    )}
                   </div>
                   <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-800 ${card.text}`}>
                     NFC LINKED
